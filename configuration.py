@@ -27,6 +27,7 @@ def directory_setup():
 
     # Jay's desktop
     directory['data'] = Path('/home/j/Documents/box/carto3_files/data_npz')
+    # directory['data'] = Path('/home/j/Documents/box/carto3_files/data_npz/good')
 
     # Ruhi's 
     # directory['data'] = Path('/Users/ruhisamudra/Library/CloudStorage/Box-Box/ArrhythmiaNet_Project/carto3_files/data_npz')
