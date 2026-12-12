@@ -1009,6 +1009,26 @@
             }
         }
 
+        function handleElectrogramClick(event) {
+            if (isSaving) return;
+            const point = event.points?.find(item => item.data.meta?.electrogramElectrodeId !== undefined);
+            if (!point) return;
+            const time = Math.round(point.x);
+            const electrodeId = point.data.meta.electrogramElectrodeId;
+            if (time !== 0 && (time < appData.clinical_electrogram_woi_start
+                    || time > appData.clinical_electrogram_woi_end)) {
+                setSaveStatus(`Select a time from ${appData.clinical_electrogram_woi_start} to ${appData.clinical_electrogram_woi_end}.`, 'error');
+                return;
+            }
+            const input = document.querySelector(
+                `.activation-input[data-electrode-id="${electrodeId}"]`
+            );
+            if (!input || input.disabled) return;
+            input.value = time;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
         async function renderElectrogram(electrodeIds) {
             if (!electrodeIds) {
                 electrodeIds = Array.from({ length: getCurrentSegmentPositions().length }, (_, i) => i);
@@ -1078,6 +1098,7 @@
                         x: t,
                         y: egmRefShifted,
                         line: { color: 'cyan', width: 1 },
+                        hoverinfo: 'skip',
                         opacity: 0.7,
                         showlegend: false,
                     });
@@ -1090,7 +1111,7 @@
                     y: egmUniShifted,
                     line: { color: 'magenta', width: 1 },
                     showlegend: false,
-                    hovertemplate: `Time: %{x}<br><extra></extra>`
+                    hoverinfo: 'skip'
                 });
 
                 if (Array.isArray(egmUniQrsSubtractedData[eId]) && egmUniQrsSubtractedData[eId].length > 0) {
@@ -1105,6 +1126,7 @@
                         x: t,
                         y: egmUniQrsSubtractedShifted,
                         line: { color: 'blue', width: 2 },
+                        meta: { electrogramElectrodeId: eId },
                         showlegend: false,
                         hovertemplate: `Time: %{x}<br><extra></extra>`
                     });
@@ -1121,6 +1143,7 @@
                     activationTraces.push({
                         type: 'scatter',
                         mode: 'markers',
+                        meta: { electrogramElectrodeId: eId },
                         x: [actTime],
                         y: [actValue],
                         marker: {
@@ -1146,6 +1169,7 @@
                     otherActivationTraces.push({
                         type: 'scatter',
                         mode: 'markers',
+                        meta: { electrogramElectrodeId: eId },
                         x: otherActivationTimes,
                         y: otherActivationTimes.map(
                             actTime => egmUniQrsSubtracted[actTime] / electrogramScale
@@ -1191,7 +1215,7 @@
             const layout = {
                 title: {
                     text: `${selectedElectrodeId === null ? `Segment ${currentSegmentIndex}`
-                        : `Segment ${currentSegmentIndex}, electrode ${selectedElectrodeId}`} — cyan: reference, magenta: original, blue: QRS-subtracted`,
+                        : `Segment ${currentSegmentIndex}, electrode ${selectedElectrodeId}`} — click blue to set activation (cyan: reference, magenta: original)`,
                     font: { size: 12 }
                 },
                 xaxis: {
@@ -1226,8 +1250,13 @@
                 ]
             };
 
-            Plotly.newPlot('plot_electrograms', traces, layout, {
+            const electrogramPlot = document.getElementById('plot_electrograms');
+            Plotly.newPlot(electrogramPlot, traces, layout, {
                 responsive: true
+            }).then(() => {
+                if (requestId !== electrogramRequestId) return;
+                electrogramPlot.removeListener('plotly_click', handleElectrogramClick);
+                electrogramPlot.on('plotly_click', handleElectrogramClick);
             });
 
             renderCombinedInputs(electrodeIds);
