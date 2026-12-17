@@ -579,7 +579,7 @@ for map_id in sinus_rhythm_map_ids: # map_ids: # sinus_rhythm_map_ids: #range(0,
             catheter_processed, t_start, t_end
         )
 
-        # project electrode positions onto the mesh surface
+        # project electrode positions onto the atrial geometry
         # ------------------------------------------------------------
         mesh = catheter['mesh'].item()
 
